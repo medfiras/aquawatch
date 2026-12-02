@@ -279,3 +279,24 @@ async def test_async_get_raw_contract_details_returns_unprocessed_response() -> 
         "compteInfo": [{"ELEMB": "CTR-001", "ELEMA": "PDS-001"}],
     }
     await provider.async_close()
+
+
+def test_bundled_intermediates_include_current_gandicert() -> None:
+    """The portal does not serve its intermediate: we must ship it.
+
+    Since Nov 2026 the portal's certificate is issued by "GandiCert"
+    (DigiCert Global Root G2 chain), replacing the Sectigo/USERTrust-based
+    "Gandi RSA Domain Validation Secure Server CA 3". Both must be bundled.
+    """
+    import ssl
+
+    from custom_components.aquawatch.providers.sedif import _build_ssl_context
+
+    ctx = _build_ssl_context()
+    subjects = {
+        dict(item[0] for item in cert["subject"]).get("commonName")
+        for cert in ctx.get_ca_certs()
+    }
+    assert "GandiCert" in subjects
+    assert "Gandi RSA Domain Validation Secure Server CA 3" in subjects
+    assert isinstance(ctx, ssl.SSLContext)

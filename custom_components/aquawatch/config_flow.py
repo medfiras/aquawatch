@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import voluptuous as vol
@@ -34,6 +35,8 @@ from .const import (
 )
 from .providers import get_provider_class, list_provider_classes
 from .providers.exceptions import AuthError, ProviderUnavailable
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class AquaWatchConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
@@ -88,6 +91,7 @@ class AquaWatchConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except ProviderUnavailable:
                 errors["base"] = "provider_unavailable"
             except Exception:  # noqa: BLE001
+                _LOGGER.exception("Could not connect to %s", self._provider_id)
                 errors["base"] = "cannot_connect"
             finally:
                 await provider.async_close()
@@ -174,6 +178,7 @@ class AquaWatchConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             except AuthError:
                 errors["base"] = "invalid_auth"
             except Exception:  # noqa: BLE001
+                _LOGGER.exception("Could not connect to %s", self._provider_id)
                 errors["base"] = "cannot_connect"
             finally:
                 await provider.async_close()
